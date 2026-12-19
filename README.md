@@ -212,19 +212,24 @@ export function stepSimulation() {
 }
 ```
 
-**Two-Tick Walkthrough of the SR Latch (`Set = 1`, `Reset = 0`, all wires initially `0`):**
+**Two-Tick Walkthrough of the SR Latch (`Set = 1`, `Reset = 0`):**
+
+When `loadSRLatchPreset()` initializes the SR Latch, `createWire()` sets each wire's initial value in `circuitState.wireStates` from `fromPin.value`:
+- `Set (S)` (`TOGGLE`, `value = 1`) → `Set` input wire (`wire_002`) = `1`
+- `Reset (R)` (`TOGGLE`, `value = 0`) → `Reset` input wire (`wire_001`) = `0`
+- Feedback wires (`wire_003` from `NOR (Q-bar)`, `wire_004` from `NOR (Q)`) and LED wires (`wire_005`, `wire_006`) = `0`
 
 - **Tick 1**:
-  1. `previousStates` snapshots `circuitState.wireStates` (all wires `0`). `nextStates` is initialized as an independent copy of `previousStates`.
-  2. `Reset (R)` (`TOGGLE`, `value = 0`) writes `0` to its outgoing wire in `nextStates`. `Set (S)` (`TOGGLE`, `value = 1`) writes `1` to its outgoing wire in `nextStates`.
-  3. `NOR (Q)` reads its two inputs from `previousStates` via `findWireForInput`: `Reset_wire = 0` and `Qbar_feedback_wire = 0`. `evaluateGate('NOR', [0, 0])` returns `1`. `propagateFromGate` writes `1` into `nextStates` for `NOR (Q)`'s outgoing wires (to `Q` LED and `NOR (Q-bar)`'s feedback input).
-  4. `NOR (Q-bar)` reads its two inputs from `previousStates`: `Q_feedback_wire = 0` (still `0` in `previousStates`!) and `Set_wire = 0` (still `0` in `previousStates`!). `evaluateGate('NOR', [0, 0])` returns `1` into `nextStates`.
-  5. `commitSimulationState(nextStates, nextGateValues, nextPinValues)` commits `nextStates` to `circuitState.wireStates` and increments `circuitState.tickCount` to `1`. Now `Set_wire = 1`, `Q_wire = 1`, `Qbar_wire = 1`.
+  1. `previousStates` snapshots `circuitState.wireStates` (`Reset` wire = `0`, `Set` wire = `1`, feedback wires = `0`). `nextStates` is initialized as an independent copy of `previousStates`.
+  2. `Reset (R)` (`TOGGLE`, `value = 0`) and `Set (S)` (`TOGGLE`, `value = 1`) write `0` and `1` to their respective outgoing wires in `nextStates` via `propagateFromGate`.
+  3. `NOR (Q)` (`gate_003`) reads its inputs from `previousStates` via `findWireForInput`: `Reset` wire = `0` and `Q-bar` feedback wire (`wire_003`) = `0`. `evaluateGate('NOR', [0, 0])` returns `1`. `propagateFromGate` writes `1` into `nextStates` for `NOR (Q)`'s outgoing wires (`wire_004` feedback to `NOR (Q-bar)` and `wire_005` to the `Q` LED).
+  4. `NOR (Q-bar)` (`gate_004`) reads its inputs from `previousStates`: `Q` feedback wire (`wire_004`) = `0` (still `0` in `previousStates`!) and `Set` wire (`wire_002`) = `1`. `evaluateGate('NOR', [0, 1])` returns `0`. `propagateFromGate` writes `0` into `nextStates` for `NOR (Q-bar)`'s outgoing wires (`wire_003` feedback to `NOR (Q)` and `wire_006` to the `Q-bar` LED).
+  5. `commitSimulationState(nextStates, nextGateValues, nextPinValues)` commits `nextStates` to `circuitState.wireStates` and increments `circuitState.tickCount` to `1`. Now `Q` feedback wire = `1` and `Q-bar` feedback wire = `0`.
 - **Tick 2**:
-  1. `previousStates` snapshots `circuitState.wireStates` (`Set_wire = 1`, `Reset_wire = 0`, `Q_wire = 1`, `Qbar_wire = 1`).
-  2. `NOR (Q)` reads `Reset_wire = 0` and `Qbar_wire = 1` from `previousStates` -> `evaluateGate('NOR', [0, 1]) = 0` into `nextStates`.
-  3. `NOR (Q-bar)` reads `Q_wire = 1` and `Set_wire = 1` from `previousStates` -> `evaluateGate('NOR', [1, 1]) = 0` into `nextStates`.
-  4. `commitSimulationState` commits `Q_wire = 0, Qbar_wire = 0` (and on Tick 3 `NOR (Q)` sees `[0, 0] -> 1` while `NOR (Q-bar)` sees `[0, 1] -> 0`, settling to `Q = 1, Q-bar = 0`).
+  1. `previousStates` snapshots `circuitState.wireStates` (`Reset` wire = `0`, `Set` wire = `1`, `Q` feedback wire = `1`, `Q-bar` feedback wire = `0`).
+  2. `NOR (Q)` reads `Reset` wire = `0` and `Q-bar` feedback wire = `0` from `previousStates` → `evaluateGate('NOR', [0, 0])` returns `1` into `nextStates`.
+  3. `NOR (Q-bar)` reads `Q` feedback wire = `1` and `Set` wire = `1` from `previousStates` → `evaluateGate('NOR', [1, 1])` returns `0` into `nextStates`.
+  4. `commitSimulationState` commits `nextStates` (`Q = 1`, `Q-bar = 0`) and increments `circuitState.tickCount` to `2`, with the `Q` LED reading `1` and `Q-bar` LED reading `0`.
 
 **What would break without `nextStates` (direct in-place mutation of `circuitState.wireStates`):**
 - If `propagateFromGate` wrote directly to `circuitState.wireStates`, then whichever gate appears earlier in `circuitState.gates.values()` (`NOR (Q)` vs `NOR (Q-bar)`) would overwrite the shared feedback wire before the second gate reads it.
