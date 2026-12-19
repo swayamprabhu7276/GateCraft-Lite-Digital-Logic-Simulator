@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GateCraft (Lite) — Digital Logic Simulator</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- A. Top Navigation Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <button id="btn-toggle-sidebar" class="icon-btn" type="button" title="Toggle Component Library" aria-label="Toggle Component Library" aria-expanded="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" rx="6" fill="#1E293B" stroke="#3B82F6" stroke-width="1.5"/>
+            <path d="M9 10H15C19.4183 10 23 12.6863 23 16C23 19.3137 19.4183 22 15 22H9V10Z" stroke="#3B82F6" stroke-width="2" fill="rgba(59,130,246,0.15)"/>
+            <circle cx="25.5" cy="16" r="2" fill="#22C55E"/>
+            <line x1="5" y1="13" x2="9" y2="13" stroke="#94A3B8" stroke-width="2"/>
+            <line x1="5" y1="19" x2="9" y2="19" stroke="#94A3B8" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">GateCraft <span class="brand-lite">Lite</span></h1>
+          <p class="brand-subtitle">Digital Logic Simulator</p>
+        </div>
+      </div>
+
+      <div class="topbar-circuit-meta">
+        <label for="circuit-name-input" class="sr-only">Circuit Name</label>
+        <input id="circuit-name-input" class="circuit-name-input" type="text" value="Untitled Circuit" maxlength="48" title="Rename current circuit" aria-label="Circuit Name">
+        <span id="save-status" class="save-status save-status--saved" role="status" aria-live="polite">
+          <span class="save-dot"></span>
+          <span class="save-text">Saved</span>
+        </span>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Circuit Actions">
+        <div class="preset-group" role="group" aria-label="Circuit Presets">
+          <span class="preset-label">Presets:</span>
+          <button id="btn-preset-half-adder" class="btn btn-secondary btn-sm" type="button" title="Load Half Adder Preset">Half Adder</button>
+          <button id="btn-preset-sr-latch" class="btn btn-secondary btn-sm" type="button" title="Load SR Latch Preset">SR Latch</button>
+        </div>
+
+        <div class="action-divider" aria-hidden="true"></div>
+
+        <button id="btn-new-circuit" class="btn btn-secondary btn-sm" type="button" title="Start a new empty circuit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+          New
+        </button>
+        <button id="btn-import-json" class="btn btn-secondary btn-sm" type="button" title="Import circuit from JSON file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Import
+        </button>
+        <input id="file-import-input" type="file" accept=".json,application/json" hidden>
+        <button id="btn-export-json" class="btn btn-primary btn-sm" type="button" title="Export circuit as JSON file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Export
+        </button>
+        <button id="btn-help" class="icon-btn" type="button" title="Help & Keyboard Shortcuts" aria-label="Help and Keyboard Shortcuts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main IDE Body -->
+    <div class="ide-body">
+      <!-- B. Left Component Sidebar -->
+      <aside id="component-sidebar" class="sidebar" aria-label="Component Library">
+        <div class="panel-header">
+          <h2 class="panel-title">Components</h2>
+          <span class="panel-hint">Click or drag</span>
+        </div>
+
+        <div id="component-palette" class="component-palette">
+          <!-- Populated dynamically from component definitions -->
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="legend-item">
+            <span class="signal-dot signal-dot--high"></span>
+            <span>HIGH (1)</span>
+          </div>
+          <div class="legend-item">
+            <span class="signal-dot signal-dot--low"></span>
+            <span>LOW (0)</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- C. Main Circuit Workspace -->
+      <main class="workspace-container" aria-label="Circuit Workspace">
+        <div id="workspace-viewport" class="workspace-viewport" tabindex="0">
+          <div id="workspace-canvas" class="workspace-canvas">
+            <svg id="wire-layer" class="wire-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="component-layer" class="component-layer"></div>
+          </div>
+        </div>
+
+        <!-- Empty Workspace Guidance -->
+        <div id="empty-state" class="empty-state">
+          <div class="empty-state-card">
+            <div class="empty-state-icon" aria-hidden="true">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.5">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M10 6.5h4.5a2 2 0 0 1 2 2V14"></path>
+              </svg>
+            </div>
+            <h3>Build Your Digital Circuit</h3>
+            <p>Click or drag a component from the left sidebar to place it on the grid. Click an <strong>output pin</strong> (right) then an <strong>input pin</strong> (left) to wire them together.</p>
+            <div class="empty-state-actions">
+              <button id="btn-empty-half-adder" class="btn btn-primary btn-sm" type="button">Load Half Adder</button>
+              <button id="btn-empty-sr-latch" class="btn btn-secondary btn-sm" type="button">Load SR Latch</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workspace Floating Controls (Zoom & Wire Hint) -->
+        <div class="workspace-hud">
+          <div id="wiring-banner" class="wiring-banner hidden" role="status">
+            <span>Wiring mode: Click a target <strong>Input Pin</strong> or press <kbd>Esc</kbd> to cancel</span>
+            <button id="btn-cancel-wiring" class="btn btn-ghost btn-xs" type="button">Cancel</button>
+          </div>
+
+          <div class="zoom-controls" role="group" aria-label="Workspace Zoom">
+            <button id="btn-zoom-out" class="icon-btn icon-btn--sm" type="button" title="Zoom Out" aria-label="Zoom Out">-</button>
+            <span id="zoom-level" class="zoom-level">100%</span>
+            <button id="btn-zoom-in" class="icon-btn icon-btn--sm" type="button" title="Zoom In" aria-label="Zoom In">+</button>
+            <button id="btn-zoom-reset" class="btn btn-ghost btn-xs" type="button" title="Reset Zoom">Reset</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- D. Right Properties / Inspector Panel -->
+      <aside id="inspector-panel" class="inspector" aria-label="Properties Inspector">
+        <div class="panel-header">
+          <h2 class="panel-title">Inspector</h2>
+        </div>
+        <div id="inspector-content" class="inspector-content">
+          <div class="inspector-empty">
+            <p>Select a component or wire on the workspace to inspect its properties, signal values, and actions.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- E. Bottom Simulation Panel -->
+    <footer class="sim-bar" role="contentinfo" aria-label="Simulation Controls">
+      <div class="sim-controls">
+        <button id="btn-sim-play" class="btn btn-success btn-sm" type="button" title="Start continuous tick simulation (Space)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+          Play
+        </button>
+        <button id="btn-sim-pause" class="btn btn-secondary btn-sm" type="button" title="Pause simulation (Space)" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+          Pause
+        </button>
+        <button id="btn-sim-step" class="btn btn-secondary btn-sm" type="button" title="Execute one discrete simulation tick (S)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4" fill="currentColor"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+          Step
+        </button>
+        <button id="btn-sim-reset" class="btn btn-secondary btn-sm" type="button" title="Reset simulation ticks and clear wire signals (R)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          Reset
+        </button>
+      </div>
+
+      <div class="sim-speed">
+        <label for="tick-speed-slider" class="sim-label">Tick Speed:</label>
+        <input id="tick-speed-slider" class="sim-slider" type="range" min="100" max="2000" step="50" value="400" aria-label="Simulation tick interval in milliseconds">
+        <span id="tick-speed-value" class="sim-value">400 ms</span>
+      </div>
+
+      <div class="sim-telemetry">
+        <div class="telemetry-item">
+          <span class="sim-label">Ticks:</span>
+          <span id="tick-counter" class="sim-counter">0</span>
+        </div>
+        <div id="sim-status-badge" class="sim-badge sim-badge--paused" role="status">Paused</div>
+        <div id="sim-warning-badge" class="sim-badge sim-badge--warning hidden" role="alert"></div>
+      </div>
+
+      <div class="sim-log-toggle">
+        <button id="btn-toggle-log" class="btn btn-ghost btn-xs" type="button" aria-expanded="false">Event Log</button>
+      </div>
+    </footer>
+
+    <!-- Collapsible Simulation Event Log Drawer -->
+    <section id="sim-log-drawer" class="sim-log-drawer hidden" aria-label="Simulation Event Log">
+      <div class="sim-log-header">
+        <span>Simulation Event Log</span>
+        <button id="btn-clear-log" class="btn btn-ghost btn-xs" type="button">Clear</button>
+      </div>
+      <div id="sim-log-entries" class="sim-log-entries"></div>
+    </section>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Modal Dialog -->
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Dialog</h2>
+        <button id="modal-close" class="icon-btn icon-btn--sm" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
